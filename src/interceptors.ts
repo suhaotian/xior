@@ -60,7 +60,10 @@ export default async function defaultRequestInterceptor(req: XiorInterceptorRequ
 
   if (newParams && keys(newParams).length > 0) {
     const result = stringifyParams(newParams, encodeURI);
-    _url += _url.includes('?') ? `&${result}` : `?${result}`;
+    const hashIndex = _url.indexOf('#');
+    const fragment = hashIndex === -1 ? '' : _url.slice(hashIndex);
+    if (hashIndex !== -1) _url = _url.slice(0, hashIndex);
+    _url += (_url.includes('?') ? '&' : '?') + result + fragment;
   }
 
   return {

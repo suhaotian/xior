@@ -28,6 +28,33 @@ describe('encodeParams()', function () {
     assert.strictEqual(encodeParams({ a: '𐐷' }), 'a=%F0%90%90%B7');
   });
 
+  it('encodes each query key once, including nested and comma-separated values', () => {
+    const params = { 'a b': 'c d', 'k[]': 1, 'x&y': 2, é: 3, 'a%b': { 'x y': 4 } };
+    assert.strictEqual(encodeParams(params), stringify(params));
+    assert.strictEqual(encodeParams(params, false), stringify(params, { encode: false }));
+    assert.strictEqual(
+      encodeParams({ 'a b': [1, 2] }, true, null, { arrayFormat: 'comma' }),
+      'a%20b=1%2C2'
+    );
+  });
+
+  it('serializes bigint values without coercing them to numbers', () => {
+    assert.strictEqual(encodeParams({ big: BigInt('9007199254740993') }), 'big=9007199254740993');
+    assert.strictEqual(
+      encodeParams({ ids: [BigInt(1), BigInt(2)] }, true, null, { arrayFormat: 'comma' }),
+      'ids=1%2C2'
+    );
+  });
+
+  it('sends query parameters before the fragment', async () => {
+    const instance = Xior.create({ baseURL });
+    const params = { 'a b': 'c d' };
+    const { data } = await instance.get('/get#part?x', { params });
+    assert.deepStrictEqual(data.query, params);
+    const response = await instance.get('/get?id=1#part', { params });
+    assert.deepStrictEqual(response.data.query, { id: '1', ...params });
+  });
+
   it('encode falsy values', function () {
     assert.strictEqual(encodeParams(undefined), '');
     assert.strictEqual(encodeParams(null), '');

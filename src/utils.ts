@@ -23,7 +23,7 @@ export function encodeParams<T = any>(
   // Handle comma format for arrays
   if (paramsIsArray && arrayFormat === 'comma') {
     const values = (params as any[]).map((item) => {
-      if (!isNaN(item) && item instanceof Date) {
+      if (item instanceof Date && !isNaN(item.getTime())) {
         return serializeDate ? serializeDate(item) : item.toISOString();
       }
       return typeof item === o ? JSON.stringify(item) : String(item);
@@ -48,18 +48,18 @@ export function encodeParams<T = any>(
     if (op.hasOwnProperty.call(params, key)) {
       let value = (params as any)[key];
       if (value !== undefinedValue) {
-        const encodedKey = parentKey ? `${parentKey}${getKey(key)}` : encodeURIFn(key as string);
+        const fullKey = parentKey ? `${parentKey}${getKey(key)}` : key;
 
-        if (!isNaN(value) && value instanceof Date) {
+        if (value instanceof Date && !isNaN(value.getTime())) {
           value = serializeDate ? serializeDate(value) : value.toISOString();
         }
         if (typeof value === o) {
           // If the value is an object or array, recursively encode its contents
-          const result = encodeParams(value, encodeURI, encodedKey, options);
+          const result = encodeParams(value, encodeURI, fullKey, options);
           if (result !== '') encodedParams.push(result);
         } else {
           // Otherwise, encode the key-value pair
-          encodedParams.push(`${encodeURIFn(encodedKey)}=${encodeURIFn(value)}`);
+          encodedParams.push(`${encodeURIFn(fullKey)}=${encodeURIFn(value)}`);
         }
       }
     }
